@@ -2,7 +2,7 @@
 
 Date: 2026-10-24
 
-Status: Design sections approved; written specification awaiting user review.
+Status: Written specification approved; phase-one implementation authorised.
 
 ## Goal and scope
 

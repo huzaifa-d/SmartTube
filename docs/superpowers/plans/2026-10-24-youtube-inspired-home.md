@@ -28,6 +28,22 @@ storage, not in the visible navigation. Search and playback interfaces stay
 unchanged. Keep the existing local signing key and never uninstall an app or
 clear its data to force installation.
 
+### Local execution notes
+
+The Windows ARM64 build needs the ignored local init script
+`build\local-tools\arm-java.init.gradle`. Append
+`-I .\build\local-tools\arm-java.init.gradle` to the Gradle commands below.
+It selects the cached Windows x64 protoc executable because protoc 3.17.3 has
+no Windows ARM64 artifact. Gradle and compilation still use ARM64 Java 17;
+only legacy Robolectric tests fork the existing Java 11 runtime because their
+ASM version cannot instrument Java 17 classes. No dependency versions changed.
+
+Implementation keeps routing assertions in a separate
+`BrowseNavigationRoutingTest` so the state-model tests remain pure JUnit.
+Card focus outlines use a foreground drawable rather than a background stroke,
+which the thumbnail could cover. The Sony reports only `armeabi-v7a`/`armeabi`,
+so deploy the smaller ARM32 APK while retaining the signed universal build.
+
 ## Findings that constrain the implementation
 
 - `BrowseFragment`'s adapter is also Leanback's content router. Removing hidden
