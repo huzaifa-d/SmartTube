@@ -18,6 +18,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.SimpleMediaItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.CategoryEmptyError;
@@ -207,9 +208,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mSectionsMapping.put(MediaGroup.TYPE_NOTIFICATIONS, new BrowseSection(MediaGroup.TYPE_NOTIFICATIONS, getContext().getString(R.string.header_notifications), BrowseSection.TYPE_GRID, R.drawable.icon_notification, false));
         mSectionsMapping.put(MediaGroup.TYPE_PLAYBACK_QUEUE, new BrowseSection(MediaGroup.TYPE_PLAYBACK_QUEUE, getContext().getString(R.string.playback_queue_category_title), BrowseSection.TYPE_GRID, R.drawable.icon_queue, false));
 
-        if (getSidebarService().isSettingsSectionEnabled()) {
-            mSectionsMapping.put(MediaGroup.TYPE_SETTINGS, new BrowseSection(MediaGroup.TYPE_SETTINGS, getContext().getString(R.string.header_settings), BrowseSection.TYPE_SETTINGS_GRID, R.drawable.icon_settings));
-        }
+        mSectionsMapping.put(MediaGroup.TYPE_SETTINGS, new BrowseSection(MediaGroup.TYPE_SETTINGS,
+                getContext().getString(R.string.header_settings), BrowseSection.TYPE_SETTINGS_GRID, R.drawable.icon_settings));
+        mSectionsMapping.put(BrowseSection.ID_WATCH_LATER, new BrowseSection(BrowseSection.ID_WATCH_LATER,
+                getContext().getString(R.string.browse_watch_later), BrowseSection.TYPE_GRID, R.drawable.icon_history, true));
     }
 
     private void initRowAndGridMapping() {
@@ -229,6 +231,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mGridMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, getContentService().getSubscribedChannelsByNewContentObserve());
         mGridMapping.put(MediaGroup.TYPE_NOTIFICATIONS, getNotificationsService().getNotificationItemsObserve());
         mGridMapping.put(MediaGroup.TYPE_MY_VIDEOS, getContentService().getMyVideosObserve());
+        Video watchLater = new Video();
+        watchLater.channelId = "VLWL";
+        mGridMapping.put(BrowseSection.ID_WATCH_LATER,
+                getContentService().getGroupObserve(SimpleMediaItem.from(watchLater)));
     }
 
     private void initPinnedSections() {
@@ -248,6 +254,18 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         mSections.add(section);
                     }
                 }
+            }
+        }
+
+        for (int id : new int[] { MediaGroup.TYPE_HOME, MediaGroup.TYPE_SUBSCRIPTIONS,
+                MediaGroup.TYPE_HISTORY, MediaGroup.TYPE_USER_PLAYLISTS,
+                BrowseSection.ID_WATCH_LATER, MediaGroup.TYPE_SETTINGS }) {
+            BrowseSection required = mSectionsMapping.get(id);
+            if (required == null) {
+                throw new IllegalStateException("Missing compact browse section: " + id);
+            }
+            if (!mSections.contains(required)) {
+                mSections.add(required);
             }
         }
     }
@@ -340,6 +358,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         initPinnedSections();
         initPinnedCallbacks();
         initPasswordSection();
+    }
+
+    public boolean isCompactNavigationAvailable() {
+        return AccountsData.instance(getContext()).isPasswordAccepted();
     }
 
     private void sortSections() {
