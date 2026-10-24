@@ -21,7 +21,9 @@ import androidx.leanback.widget.PageRow;
 import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.PresenterSelector;
 import androidx.leanback.widget.TitleHelper;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
@@ -56,6 +58,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private boolean mIsFragmentCreated;
     private boolean mFocusOnContent;
     private CrashRestorer mCrashRestorer;
+    private final BrowseNavigationModel mNavigationModel = new BrowseNavigationModel();
+    private BrowseNavigationLayout mNavigationLayout;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -94,9 +98,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View root = super.onCreateView(inflater, container, savedInstanceState);
 
-        mProgressBarManager.setRootView((ViewGroup) root);
-
-        return root;
+        mNavigationLayout = new BrowseNavigationLayout(
+                requireContext(), root, mNavigationModel, this::openNavigationItem);
+        mNavigationLayout.setNavigationAvailable(mBrowsePresenter.isCompactNavigationAvailable());
+        mProgressBarManager.setRootView(mNavigationLayout);
+        return mNavigationLayout;
     }
 
     @Override
@@ -127,6 +133,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 (viewHolder, row) -> {
                     long headerId = row.getHeaderItem().getId();
                     int newPosition = indexOf(headerId);
+                    if (newPosition == -1) {
+                        Log.e(TAG, "Clicked header no longer exists: %s", headerId);
+                        return;
+                    }
 
                     if (getHeadersSupportFragment().getSelectedPosition() != newPosition) {
                         // touch screen support
@@ -170,7 +180,67 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             }
         }
 
-        return 0;
+        return -1;
+    }
+
+    static int destinationId(BrowseNavigationModel.Item item) {
+        switch (item) {
+            case HOME: return MediaGroup.TYPE_HOME;
+            case SUBSCRIPTIONS: return MediaGroup.TYPE_SUBSCRIPTIONS;
+            case HISTORY: return MediaGroup.TYPE_HISTORY;
+            case PLAYLISTS: return MediaGroup.TYPE_USER_PLAYLISTS;
+            case WATCH_LATER: return BrowseSection.ID_WATCH_LATER;
+            case SETTINGS: return MediaGroup.TYPE_SETTINGS;
+            default: throw new IllegalArgumentException("Not a content destination: " + item);
+        }
+    }
+
+    private BrowseNavigationModel.Item navigationItem(int id) {
+        for (BrowseNavigationModel.Item item : BrowseNavigationModel.Item.values()) {
+            if (item.isDestination() && destinationId(item) == id) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    private void openNavigationItem(BrowseNavigationModel.Item item) {
+        if (!mBrowsePresenter.isCompactNavigationAvailable()) {
+            refreshNavigation();
+            return;
+        }
+        if (item == BrowseNavigationModel.Item.SEARCH) {
+            SearchPresenter.instance(getContext()).startSearch(null);
+            return;
+        }
+        int position = indexOf(destinationId(item));
+        if (position == -1) {
+            Log.e(TAG, "Unavailable browse destination: %s", item);
+            position = indexOf(MediaGroup.TYPE_HOME);
+            item = BrowseNavigationModel.Item.HOME;
+        }
+        if (position == -1) {
+            Log.e(TAG, "Home destination unavailable during browse refresh");
+            return;
+        }
+        mNavigationModel.select(item);
+        mNavigationLayout.refresh();
+        selectSection(position, true);
+    }
+
+    private void refreshNavigation() {
+        if (mNavigationLayout == null) {
+            return;
+        }
+        mNavigationLayout.setNavigationAvailable(mBrowsePresenter.isCompactNavigationAvailable());
+        java.util.List<BrowseNavigationModel.Item> available = new java.util.ArrayList<>();
+        for (BrowseNavigationModel.Item item : BrowseNavigationModel.Item.values()) {
+            if (item.isDestination() && indexOf(destinationId(item)) != -1) {
+                available.add(item);
+            }
+        }
+        mNavigationModel.reconcile(available);
+        mNavigationLayout.refresh();
     }
 
     private void setupAdapter() {
@@ -185,8 +255,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             return;
         }
 
-        setHeadersState(HEADERS_ENABLED);
-        setHeadersTransitionOnBackEnabled(true);
+        setHeadersState(HEADERS_DISABLED);
+        setHeadersTransitionOnBackEnabled(false);
 
         int brandColorRes = Helpers.getThemeAttr(getContext(), R.attr.brandColor);
         int brandAccentColorRes = Helpers.getThemeAttr(getContext(), R.attr.brandAccentColor);
@@ -236,7 +306,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     }
 
     private int getSelectedHeaderId() {
-        if (getSelectedPosition() >= mSectionRowAdapter.size()) {
+        if (getSelectedPosition() < 0 || getSelectedPosition() >= mSectionRowAdapter.size()) {
             return -1;
         }
 
@@ -288,6 +358,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         mSections.put(section.getId(), section);
         createHeader(index, section);
+        refreshNavigation();
     }
 
     @Override
@@ -298,12 +369,14 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         mSections.remove(section.getId());
         removeHeader(section);
+        refreshNavigation();
     }
 
     @Override
     public void removeAllSections() {
         mSections.clear();
         mSectionRowAdapter.clear();
+        refreshNavigation();
     }
 
     @Override
@@ -324,26 +397,45 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public void selectSection(int index, boolean focusOnContent) {
-        if (index >= 0 && mSectionRowAdapter.size() > 0) {
-            mFocusOnContent = focusOnContent; // focus after header transition
-
-            // Fix refresh current section
-            if (getSelectedPosition() == index) {
-                // update section manually
-                // headers transition event not fired on the same index
-                focusOnContentIfNeeded();
-                mBrowsePresenter.onSectionFocused(getSelectedHeaderId());
-            }
-
-            // Need select again if current header is removed previously (can't check for it right now)
-            // Fallback to the last section if index above size
-            setSelectedPosition(index < mSectionRowAdapter.size() ? index : mSectionRowAdapter.size() - 1, false);
+        if (mSectionRowAdapter.size() == 0) {
+            return;
         }
+        if (index < 0 || index >= mSectionRowAdapter.size()) {
+            Log.e(TAG, "Invalid browse index: %s", index);
+            index = indexOf(MediaGroup.TYPE_HOME);
+            if (index == -1) {
+                index = 0;
+            }
+        }
+        PageRow row = (PageRow) mSectionRowAdapter.get(index);
+        SectionHeaderItem header = (SectionHeaderItem) row.getHeaderItem();
+        BrowseNavigationModel.Item item = navigationItem((int) header.getId());
+        if (item == null && header.getType() != BrowseSection.TYPE_ERROR) {
+            int homeIndex = indexOf(MediaGroup.TYPE_HOME);
+            if (homeIndex == -1) {
+                Log.e(TAG, "Cannot select hidden destination without Home");
+                return;
+            }
+            index = homeIndex;
+            item = BrowseNavigationModel.Item.HOME;
+        }
+        if (item != null) {
+            mNavigationModel.select(item);
+        }
+        refreshNavigation();
+        mFocusOnContent = focusOnContent;
+        if (getSelectedPosition() == index) {
+            focusOnContentIfNeeded();
+            mBrowsePresenter.onSectionFocused(getSelectedHeaderId());
+        }
+        setSelectedPosition(index, false);
     }
 
     @Override
     public void focusOnContent() {
-        startHeadersTransitionSafe(false);
+        if (mNavigationLayout != null) {
+            mNavigationLayout.closeNavigation();
+        }
         if (getMainFragment() != null && getMainFragment().getView() != null) {
             getMainFragment().getView().requestFocus();
         }
@@ -442,7 +534,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     @Override
     public void onDestroyView() {
         mSectionFragmentFactory.cleanup();
-
+        mNavigationLayout = null;
         super.onDestroyView();
     }
 
