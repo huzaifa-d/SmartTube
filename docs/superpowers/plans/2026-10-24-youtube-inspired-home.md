@@ -43,6 +43,9 @@ Implementation keeps routing assertions in a separate
 Card focus outlines use a foreground drawable rather than a background stroke,
 which the thumbnail could cover. The Sony reports only `armeabi-v7a`/`armeabi`,
 so deploy the smaller ARM32 APK while retaining the signed universal build.
+On-device testing also exposed that this Leanback fork bypasses PageRow routing
+under `HEADERS_DISABLED`. Use `HEADERS_HIDDEN` and hide `browse_headers_dock`
+instead; a framework-level routing regression test covers this distinction.
 
 ## Findings that constrain the implementation
 
@@ -854,7 +857,7 @@ private BrowseNavigationLayout mNavigationLayout;
   In setupUi(), replace its two header-state calls with:
 
 ```java
-setHeadersState(HEADERS_DISABLED);
+setHeadersState(HEADERS_HIDDEN);
 setHeadersTransitionOnBackEnabled(false);
 ```
 
@@ -865,6 +868,7 @@ setHeadersTransitionOnBackEnabled(false);
 public View onCreateView(LayoutInflater inflater, ViewGroup container,
         Bundle savedInstanceState) {
     View root = super.onCreateView(inflater, container, savedInstanceState);
+    root.findViewById(R.id.browse_headers_dock).setVisibility(View.GONE);
     mNavigationLayout = new BrowseNavigationLayout(
             requireContext(), root, mNavigationModel, this::openNavigationItem);
     mProgressBarManager.setRootView(mNavigationLayout);

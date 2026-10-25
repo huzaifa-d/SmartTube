@@ -97,6 +97,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View root = super.onCreateView(inflater, container, savedInstanceState);
+        root.findViewById(R.id.browse_headers_dock).setVisibility(View.GONE);
 
         mNavigationLayout = new BrowseNavigationLayout(
                 requireContext(), root, mNavigationModel, this::openNavigationItem);
@@ -255,7 +256,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             return;
         }
 
-        setHeadersState(HEADERS_DISABLED);
+        // This Leanback fork only routes PageRows while header support remains enabled.
+        setHeadersState(HEADERS_HIDDEN);
         setHeadersTransitionOnBackEnabled(false);
 
         int brandColorRes = Helpers.getThemeAttr(getContext(), R.attr.brandColor);
