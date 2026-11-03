@@ -67,13 +67,7 @@ public class VideoCardPresenter extends LongClickPresenter {
 
         updateDimensions(context);
 
-        ComplexImageCardView cardView = new ComplexImageCardView(context) {
-            @Override
-            public void setSelected(boolean selected) {
-                updateCardBackgroundColor(this, selected);
-                super.setSelected(selected);
-            }
-        };
+        ComplexImageCardView cardView = createCardView(context);
 
         cardView.setTitleLinesNum(isCardMultilineTitleEnabled ? 2 : 1);
         cardView.setContentLinesNum(isCardMultilineSubtitleEnabled ? 2 : 1);
@@ -90,6 +84,16 @@ public class VideoCardPresenter extends LongClickPresenter {
         //}
         updateCardBackgroundColor(cardView, false);
         return new ViewHolder(cardView);
+    }
+
+    protected ComplexImageCardView createCardView(Context context) {
+        return new ComplexImageCardView(context) {
+            @Override
+            public void setSelected(boolean selected) {
+                updateCardBackgroundColor(this, selected);
+                super.setSelected(selected);
+            }
+        };
     }
 
     protected void updateCardBackgroundColor(ComplexImageCardView view, boolean selected) {

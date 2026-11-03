@@ -35,7 +35,6 @@ public class BrowseNavigationRoutingTest {
         assertEquals(MediaGroup.TYPE_SUBSCRIPTIONS, BrowseFragment.destinationId(SUBSCRIPTIONS));
         assertEquals(MediaGroup.TYPE_HISTORY, BrowseFragment.destinationId(HISTORY));
         assertEquals(MediaGroup.TYPE_USER_PLAYLISTS, BrowseFragment.destinationId(PLAYLISTS));
-        assertEquals(BrowseSection.ID_WATCH_LATER, BrowseFragment.destinationId(WATCH_LATER));
         assertEquals(MediaGroup.TYPE_SETTINGS, BrowseFragment.destinationId(SETTINGS));
     }
 
@@ -44,9 +43,16 @@ public class BrowseNavigationRoutingTest {
         BrowseFragment.destinationId(SEARCH);
     }
 
-    @Test(expected = IllegalArgumentException.class)
-    public void youIsNotAContentRow() {
-        BrowseFragment.destinationId(YOU);
+    @Test
+    public void onlySearchIsNotANativeDestination() {
+        int destinations = 0;
+        for (BrowseNavigationModel.Item item : BrowseNavigationModel.Item.values()) {
+            if (item.isDestination()) {
+                assertTrue(BrowseFragment.destinationId(item) >= 0);
+                destinations++;
+            }
+        }
+        assertEquals(5, destinations);
     }
 
     @Test

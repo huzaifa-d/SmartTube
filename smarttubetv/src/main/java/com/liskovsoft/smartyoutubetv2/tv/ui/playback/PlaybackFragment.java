@@ -81,6 +81,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.playback.mod.SeekModePlaybackFragmen
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.mod.surface.SurfacePlaybackFragmentGlueHost;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.BackboneQueueNavigator;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.VideoPlayerGlue;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.PlaybackSpeedMenu;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.VideoPlayerGlue.OnActionClickedListener;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.previewtimebar.StoryboardSeekDataProvider;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.chat.LiveChatView;
@@ -125,6 +126,17 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private Boolean mIsControlsShownPreviously;
     private Video mPendingFocus;
     private String mSelectedVideoId;
+    private final PlaybackSpeedMenu mSpeedMenu = new PlaybackSpeedMenu();
+
+    @Override
+    protected boolean onPlaybackSpeedShortcut() {
+        if (!containsMedia() || !isPlaying() || getVideo() == null || getVideo().isLive
+                || getView() == null || getView().getWindowToken() == null) {
+            return false;
+        }
+        mSpeedMenu.show(getView(), this::setSpeed);
+        return true;
+    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -240,6 +252,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void onPause() {
+        mSpeedMenu.dismiss();
         super.onPause();
 
         // NOTE: don't move this into another place! Multiple components rely on it.

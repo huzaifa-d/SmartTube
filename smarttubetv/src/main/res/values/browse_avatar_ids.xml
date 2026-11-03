@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="browse_author_binding" type="id" />
+    <item name="browse_card_avatar" type="id" />
+    <item name="browse_card_uploader" type="id" />
+</resources>

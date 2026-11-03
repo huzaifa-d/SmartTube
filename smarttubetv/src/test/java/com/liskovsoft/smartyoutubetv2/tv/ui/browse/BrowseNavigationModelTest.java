@@ -1,50 +1,34 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
 import org.junit.Test;
-
 import java.util.Arrays;
-
 import static com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseNavigationModel.Item.*;
 import static org.junit.Assert.*;
 
 public class BrowseNavigationModelTest {
     @Test
-    public void collapsedOrderHasOnlyFiveEntries() {
-        assertEquals(Arrays.asList(SEARCH, HOME, SUBSCRIPTIONS, YOU, SETTINGS),
-                new BrowseNavigationModel().visibleItems());
+    public void sixRootsStayInApprovedOrderRegardlessOfRailFocus() {
+        BrowseNavigationModel model = new BrowseNavigationModel();
+        for (boolean focused : new boolean[]{false, true, false}) {
+            model.setRailFocused(focused);
+            assertEquals(Arrays.asList(SEARCH, HOME, SUBSCRIPTIONS, HISTORY, PLAYLISTS, SETTINGS),
+                    model.railItems());
+            assertEquals(model.railItems(), model.visibleItems());
+        }
+        assertEquals(6, BrowseNavigationModel.Item.values().length);
     }
 
     @Test
-    public void youExpandsInPlaceWithoutSelectingContent() {
+    public void historyAndPlaylistsAreDirectDestinationsWithPersistentSelection() {
         BrowseNavigationModel model = new BrowseNavigationModel();
-        model.toggleYou();
-        assertEquals(Arrays.asList(SEARCH, HOME, SUBSCRIPTIONS, YOU,
-                HISTORY, PLAYLISTS, WATCH_LATER, SETTINGS), model.visibleItems());
-        assertEquals(HOME, model.selected());
-    }
-
-    @Test
-    public void collapsingChildMovesFocusToYouButPreservesContent() {
-        BrowseNavigationModel model = new BrowseNavigationModel();
-        model.toggleYou();
-        model.select(HISTORY);
-        model.focus(HISTORY);
-        model.toggleYou();
-        assertEquals(YOU, model.focused());
-        assertEquals(HISTORY, model.selected());
-        assertFalse(model.isYouExpanded());
-    }
-
-    @Test
-    public void compactRailHidesChildrenWithoutLosingExpansion() {
-        BrowseNavigationModel model = new BrowseNavigationModel();
-        model.toggleYou();
-        model.setRailFocused(false);
-        assertEquals(Arrays.asList(SEARCH, HOME, SUBSCRIPTIONS, YOU, SETTINGS),
-                model.railItems());
-        assertTrue(model.isYouExpanded());
-        model.setRailFocused(true);
-        assertEquals(8, model.railItems().size());
+        for (BrowseNavigationModel.Item item : Arrays.asList(HISTORY, PLAYLISTS)) {
+            model.select(item);
+            model.focus(item);
+            model.setRailFocused(false);
+            assertEquals(item, model.focused());
+            assertEquals(item, model.selected());
+            assertTrue(item.isDestination());
+        }
     }
 
     @Test
@@ -57,17 +41,9 @@ public class BrowseNavigationModelTest {
     }
 
     @Test
-    public void actionsCannotBecomeContentDestinations() {
+    public void searchCannotBecomeContentDestination() {
         BrowseNavigationModel model = new BrowseNavigationModel();
         model.select(SEARCH);
-        model.select(YOU);
-        assertEquals(HOME, model.selected());
-    }
-
-    @Test
-    public void newSessionStartsCollapsedOnHome() {
-        BrowseNavigationModel model = new BrowseNavigationModel();
-        assertFalse(model.isYouExpanded());
         assertEquals(HOME, model.selected());
     }
 }

@@ -1,0 +1,22 @@
+{
+  "tileRenderer": {
+    "style": "TILE_STYLE_YTLR_DEFAULT",
+    "contentType": "TILE_CONTENT_TYPE_VIDEO",
+    "onSelectCommand": {"watchEndpoint": {"videoId": "tv-home-fixture"}},
+    "metadata": {
+      "tileMetadataRenderer": {
+        "title": {"simpleText": "\u0418\u0433\u0440\u0430\u0435\u043c \u043d\u0430 Tesla | \u041b\u0443\u0447\u0448\u0430\u044f 16 \u0413\u0411 \u043a\u0430\u0440\u0442\u0430 \u0434\u043b\u044f \u043d\u0435\u0439\u0440\u043e\u0441\u0435\u0442\u0435\u0439 \u0437\u0430 30 \u0442\u044b\u0441\u044f\u0447 | Nvidia V100 vs RX 6800"},
+        "lines": [
+          {"lineRenderer": {"items": [
+            {"lineItemRenderer": {"text": {"runs": [{"text": "\u041c\u043e\u0439 \u041a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440"}]}}}
+          ]}},
+          {"lineRenderer": {"items": [
+            {"lineItemRenderer": {"text": {"accessibility": {"accessibilityData": {"label": "358 thousand views"}}, "simpleText": "358K views"}}},
+            {"lineItemRenderer": {"text": {"simpleText": "\u2022"}}},
+            {"lineItemRenderer": {"text": {"simpleText": "3 months ago"}}}
+          ]}}
+        ]
+      }
+    }
+  }
+}

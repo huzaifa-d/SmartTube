@@ -41,20 +41,21 @@ public class CompactBrowseSectionsTest {
         List<?> sections = (List<?>) Helpers.getField(presenter, "mSections");
         for (int id : new int[] { MediaGroup.TYPE_HOME, MediaGroup.TYPE_SUBSCRIPTIONS,
                 MediaGroup.TYPE_HISTORY, MediaGroup.TYPE_USER_PLAYLISTS,
-                MediaGroup.TYPE_SETTINGS, BrowseSection.ID_WATCH_LATER }) {
+                MediaGroup.TYPE_SETTINGS }) {
             int count = 0;
             for (Object object : sections) {
                 BrowseSection section = (BrowseSection) object;
                 if (section.getId() == id) {
                     count++;
-                    if (id == BrowseSection.ID_WATCH_LATER) {
-                        assertTrue(section.isAuthOnly());
-                    }
                 }
             }
             assertEquals("section " + id, 1, count);
         }
         assertEquals(before, new ArrayList<>(sidebar.getPinnedItems()));
+        java.util.Map<?, ?> mappings = (java.util.Map<?, ?>) Helpers.getField(presenter, "mSectionsMapping");
+        BrowseSection watchLater = (BrowseSection) mappings.get(BrowseSection.ID_WATCH_LATER);
+        assertNotNull("Underlying saved Watch later destination is retained", watchLater);
+        assertTrue(watchLater.isAuthOnly());
         int size = sections.size();
         init.invoke(presenter);
         assertEquals(size, ((List<?>) Helpers.getField(presenter, "mSections")).size());
@@ -104,7 +105,7 @@ public class CompactBrowseSectionsTest {
             init.invoke(presenter);
             assertTrue(presenter.isCompactNavigationAvailable());
             List<?> unlocked = (List<?>) Helpers.getField(presenter, "mSections");
-            assertTrue(unlocked.size() >= 6);
+            assertTrue(unlocked.size() >= 5);
             for (Object section : unlocked) {
                 assertNotEquals(BrowseSection.TYPE_ERROR, ((BrowseSection) section).getType());
             }

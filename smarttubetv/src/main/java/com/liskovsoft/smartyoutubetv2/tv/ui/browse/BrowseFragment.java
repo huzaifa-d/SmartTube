@@ -97,6 +97,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View root = super.onCreateView(inflater, container, savedInstanceState);
+        com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse.NavigateTitleView title =
+                root.findViewById(R.id.browse_title_group);
+        if (title != null) {
+            title.enableBrowseStyle();
+        }
         root.findViewById(R.id.browse_headers_dock).setVisibility(View.GONE);
 
         mNavigationLayout = new BrowseNavigationLayout(
@@ -190,7 +195,6 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             case SUBSCRIPTIONS: return MediaGroup.TYPE_SUBSCRIPTIONS;
             case HISTORY: return MediaGroup.TYPE_HISTORY;
             case PLAYLISTS: return MediaGroup.TYPE_USER_PLAYLISTS;
-            case WATCH_LATER: return BrowseSection.ID_WATCH_LATER;
             case SETTINGS: return MediaGroup.TYPE_SETTINGS;
             default: throw new IllegalArgumentException("Not a content destination: " + item);
         }

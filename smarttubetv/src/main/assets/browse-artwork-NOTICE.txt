@@ -1,0 +1,20 @@
+YouTube combined logo
+Source: https://brand.youtube/youtube-logo
+Official archive: https://www.gstatic.com/marketing-cms/52/7d/637fef5a4788a97747e6feabc4aa/youtube-logo.zip
+Retrieved: 2026-10-25
+Member: YouTube_Logo/Digital/01 Full Color/yt_logo_fullcolor_white_digital.png
+Packaged unchanged as drawable-nodpi/browse_youtube_logo.png.
+YouTube and the YouTube logo are trademarks of Google LLC, not licensed under
+this application's source-code license. Follow the official brand guidelines:
+use the full-colour white wordmark on dark backgrounds, preserve proportions,
+colours and clear space; do not outline, redraw, stretch or add logo effects.
+This identifies the content service, not the application. SmartTube is an
+unofficial independent client, not endorsed by or affiliated with YouTube.
+Application identity, About information and launcher branding are unchanged.
+
+Settings cog
+Google Material Design Icons, action/settings/materialiconsoutlined/24px.svg
+https://github.com/google/material-design-icons/blob/master/src/action/settings/materialiconsoutlined/24px.svg
+Copyright Google LLC. Licensed under the Apache License, Version 2.0.
+https://www.apache.org/licenses/LICENSE-2.0
+The original filled outline path is reproduced unchanged in BrowseIcon.java.

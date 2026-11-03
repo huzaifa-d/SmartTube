@@ -14,6 +14,12 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.playback.mod.surface.SurfacePlayback
  *  Fixing that for keys.
  */
 public class EventsOverridePlaybackFragment extends SurfacePlaybackFragment {
+    private boolean mSpeedKeyHandled;
+
+    protected boolean onPlaybackSpeedShortcut() {
+        return false;
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -41,6 +47,18 @@ public class EventsOverridePlaybackFragment extends SurfacePlaybackFragment {
         if (event instanceof KeyEvent) {
             keyCode = ((KeyEvent) event).getKeyCode();
             keyAction = ((KeyEvent) event).getAction();
+            KeyEvent key = (KeyEvent) event;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                if (keyAction == KeyEvent.ACTION_DOWN && key.getRepeatCount() == 0) {
+                    mSpeedKeyHandled = controlsHidden && onPlaybackSpeedShortcut();
+                }
+                if (mSpeedKeyHandled) {
+                    if (keyAction == KeyEvent.ACTION_UP) {
+                        mSpeedKeyHandled = false;
+                    }
+                    return true;
+                }
+            }
             if (getInputEventHandler() != null) {
                 // VideoPlayerGlue handler
                 consumeEvent = getInputEventHandler().onKey(getView(), keyCode, (KeyEvent) event);

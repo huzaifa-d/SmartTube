@@ -60,6 +60,8 @@ public final class Video {
     public String cardImageUrl;
     public String altCardImageUrl;
     public String author;
+    public CharSequence browseMetadata;
+    public String authorImageUrl;
     public String badge;
     public String previewUrl;
     public float percentWatched = -1;
@@ -144,6 +146,8 @@ public final class Video {
         video.bgImageUrl = item.getBackgroundImageUrl();
         video.cardImageUrl = item.getCardImageUrl();
         video.author = item.getAuthor();
+        video.browseMetadata = item.getBrowseMetadata();
+        video.authorImageUrl = item.getAuthorImageUrl();
         video.percentWatched = item.getPercentWatched();
         video.startTimeSeconds = item.getStartTimeSeconds();
         video.badge = item.getBadgeText();
@@ -178,6 +182,8 @@ public final class Video {
         video.bgImageUrl = item.bgImageUrl;
         video.cardImageUrl = item.cardImageUrl;
         video.author = item.author;
+        video.browseMetadata = item.browseMetadata;
+        video.authorImageUrl = item.authorImageUrl;
         video.percentWatched = item.percentWatched;
         video.badge = item.badge;
         video.hasNewContent = item.hasNewContent;
@@ -442,7 +448,15 @@ public final class Video {
             split = Helpers.appendArray(split, new String[]{null});
         }
 
-        if (split.length != 23) {
+        if (split.length == 23) {
+            split = Helpers.appendArray(split, new String[]{null, null});
+        }
+
+        if (split.length == 25) {
+            split = Helpers.appendArray(split, new String[]{null});
+        }
+
+        if (split.length != 26) {
             return null;
         }
 
@@ -471,6 +485,9 @@ public final class Video {
         result.isLive = Helpers.parseBoolean(split[20]);
         result.channelGroupId = Helpers.parseStr(split[21]);
         result.searchQuery = Helpers.parseStr(split[22]);
+        result.author = Helpers.parseStr(split[23]);
+        result.browseMetadata = Helpers.parseStr(split[24]);
+        result.authorImageUrl = Helpers.parseStr(split[25]);
 
         // Reset old type (int)
         if (Helpers.equals(result.channelGroupId, "-1")) {
@@ -485,7 +502,8 @@ public final class Video {
     public String toString() {
         return Helpers.mergeObj(id, category, title, videoId, null, playlistId, channelId, bgImageUrl, cardImageUrl,
                 null, playlistParams, sectionId, getReloadPageKey(), itemType, secondTitle, previewUrl, percentWatched,
-                metadataTitle, metadataSecondTitle, badge, isLive, channelGroupId, searchQuery);
+                metadataTitle, metadataSecondTitle, badge, isLive, channelGroupId, searchQuery, author, browseMetadata,
+                authorImageUrl);
     }
 
     public boolean hasVideo() {
@@ -767,6 +785,14 @@ public final class Video {
         subscriberCount = metadata.getSubscriberCount();
         notificationStates = metadata.getNotificationStates();
         author = metadata.getAuthor();
+        if (metadata.getAuthorImageUrl() != null) {
+            authorImageUrl = metadata.getAuthorImageUrl();
+        }
+        CharSequence structuredBrowseMetadata = YouTubeHelper.createInfo(
+                metadata.getViewCount(), metadata.getPublishedDate());
+        if (!TextUtils.isEmpty(structuredBrowseMetadata)) {
+            browseMetadata = structuredBrowseMetadata;
+        }
         durationMs = metadata.getDurationMs();
         mediaItem = toMediaItem(); // Fix subscribe during playback (see PlayerUIController.callMediaItemObservable)
         isSynced = true;

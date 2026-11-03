@@ -259,7 +259,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         for (int id : new int[] { MediaGroup.TYPE_HOME, MediaGroup.TYPE_SUBSCRIPTIONS,
                 MediaGroup.TYPE_HISTORY, MediaGroup.TYPE_USER_PLAYLISTS,
-                BrowseSection.ID_WATCH_LATER, MediaGroup.TYPE_SETTINGS }) {
+                MediaGroup.TYPE_SETTINGS }) {
             BrowseSection required = mSectionsMapping.get(id);
             if (required == null) {
                 throw new IllegalStateException("Missing compact browse section: " + id);

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="browse_card_stats" type="id" />
+    <item name="browse_card_navigation" type="id" />
+    <item name="browse_card_video" type="id" />
+    <item name="browse_card_details" type="id" />
+</resources>

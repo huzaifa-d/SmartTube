@@ -5,8 +5,14 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.BitmapDrawable;
 import android.util.AttributeSet;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Gravity;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -38,6 +44,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips.Too
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.search.LongClickSearchOrbView;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.time.DateTimeView;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFonts;
 
 import java.util.Locale;
 
@@ -69,6 +76,88 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
     private boolean mIsAccountViewEnabled;
     private boolean mIsLanguageViewEnabled;
     private boolean mIsGlobalClockEnabled;
+    private boolean mBrowseStyle;
+    private LinearLayout mBrowseBrand;
+
+    public void enableBrowseStyle() {
+        if (mBrowseStyle) {
+            return;
+        }
+        mBrowseStyle = true;
+        Context context = getContext();
+        float density = getResources().getDisplayMetrics().density;
+        setPaddingRelative(Math.round(20 * density), getPaddingTop(),
+                Math.round(20 * density), getPaddingBottom());
+        mBrowseBrand = new LinearLayout(context);
+        mBrowseBrand.setGravity(Gravity.CENTER_VERTICAL);
+        mBrowseBrand.setTag("browse_brand");
+        mBrowseBrand.setContentDescription(context.getString(R.string.browse_youtube_accessibility));
+        ImageView play = new ImageView(context);
+        play.setImageResource(R.drawable.browse_youtube_logo);
+        BitmapDrawable logo = (BitmapDrawable) play.getDrawable().mutate();
+        logo.setFilterBitmap(true);
+        logo.setAntiAlias(true);
+        play.setImageDrawable(logo);
+        play.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        play.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mBrowseBrand.addView(play, new LinearLayout.LayoutParams(
+                Math.round(143 * density), Math.round(48 * density)));
+        addView(mBrowseBrand, new FrameLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL));
+
+        View account = findViewById(R.id.account_orb);
+        LinearLayout controls = (LinearLayout) account.getParent();
+        View clock = (View) findViewById(R.id.global_time).getParent();
+        ((ViewGroup) clock.getParent()).removeView(clock);
+        controls.addView(clock, 0);
+        ViewGroup.LayoutParams accountParams = account.getLayoutParams();
+        controls.removeView(account);
+        controls.addView(account, accountParams);
+        FrameLayout.LayoutParams controlsParams = (FrameLayout.LayoutParams) controls.getLayoutParams();
+        controlsParams.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+        controls.setLayoutParams(controlsParams);
+        findViewById(R.id.title_orb).setFocusable(false);
+        account.setNextFocusLeftId(R.id.exit_pip);
+        account.setNextFocusRightId(View.NO_ID);
+        findViewById(R.id.language_orb).setNextFocusLeftId(View.NO_ID);
+        findViewById(R.id.exit_pip).setNextFocusRightId(R.id.account_orb);
+        ((TextView) findViewById(R.id.global_time)).setTypeface(BrowseFonts.bold(context));
+        ((TextView) findViewById(R.id.global_date)).setTypeface(BrowseFonts.medium(context));
+        applyBrowseVisibility();
+    }
+
+    private void applyBrowseVisibility() {
+        if (!mBrowseStyle) {
+            return;
+        }
+        findViewById(R.id.title_orb).setVisibility(View.GONE);
+        findViewById(R.id.title_badge).setVisibility(View.GONE);
+        findViewById(R.id.title_text).setVisibility(View.GONE);
+        View pip = findViewById(R.id.exit_pip);
+        if (pip.getVisibility() == View.INVISIBLE) {
+            pip.setVisibility(View.GONE);
+            findViewById(R.id.pip_title).setVisibility(View.GONE);
+        }
+        mBrowseBrand.setVisibility((mFlags & BRANDING_VIEW_VISIBLE) != 0 ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    @Override
+    public void setBadgeDrawable(Drawable drawable) {
+        super.setBadgeDrawable(drawable);
+        applyBrowseVisibility();
+    }
+
+    @Override
+    public void setTitle(CharSequence title) {
+        super.setTitle(title);
+        applyBrowseVisibility();
+    }
+
+    @Override
+    public void setOnSearchClickedListener(View.OnClickListener listener) {
+        super.setOnSearchClickedListener(listener);
+        applyBrowseVisibility();
+    }
 
     public NavigateTitleView(Context context) {
         super(context);
@@ -124,7 +213,9 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
     @Override
     protected boolean onRequestFocusInDescendants(int direction, Rect previouslyFocusedRect) {
         // Gives focus to the SearchOrb first....if not...default to normal descendant focus search
-        return getSearchAffordanceView().requestFocus() || super.onRequestFocusInDescendants(direction, previouslyFocusedRect);
+        return (mBrowseStyle ? findViewById(R.id.account_orb).requestFocus()
+                : getSearchAffordanceView().requestFocus())
+                || super.onRequestFocusInDescendants(direction, previouslyFocusedRect);
     }
 
     @Override
@@ -172,6 +263,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         if (mIsGlobalClockEnabled) {
             mGlobalDate.setVisibility(mBrandingVisibility);
         }
+        applyBrowseVisibility();
     }
 
     private void init() {
@@ -240,6 +332,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         Utils.postDelayed(this::updateAccountIcon, 1_000); // give a time to engine to fetch an updated icon url
         //updateAccountIcon();
         updateLanguageIcon();
+        applyBrowseVisibility();
     }
 
     @Override
@@ -270,6 +363,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
             int newVisibility = PlaybackPresenter.instance(getContext()).isRunningInBackground() ? mSearchVisibility : View.INVISIBLE;
             mExitPip.setVisibility(newVisibility);
             mPipTitle.setVisibility(newVisibility);
+            applyBrowseVisibility();
 
             if (newVisibility == View.VISIBLE) {
                 Video video = PlaybackPresenter.instance(getContext()).getVideo();

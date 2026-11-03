@@ -18,6 +18,8 @@ public final class SimpleMediaItem implements MediaItem {
     private int mType;
     private String mBackgroundImageUrl;
     private String mAuthor;
+    private CharSequence mBrowseMetadata;
+    private String mAuthorImageUrl;
     private int mPercentWatched;
     private int mStartTimeSeconds;
     private String mBadgeText;
@@ -46,6 +48,10 @@ public final class SimpleMediaItem implements MediaItem {
                 metadata.getNextVideo().getPlaylistId() : null;
         mediaItem.mParams = metadata.getParams();
         mediaItem.mChannelId = metadata.getChannelId();
+        mediaItem.mAuthor = metadata.getAuthor();
+        mediaItem.mAuthorImageUrl = metadata.getAuthorImageUrl();
+        mediaItem.mBrowseMetadata = com.liskovsoft.googlecommon.common.helpers.YouTubeHelper.createInfo(
+                metadata.getViewCount(), metadata.getPublishedDate());
 
         return mediaItem;
     }
@@ -63,6 +69,10 @@ public final class SimpleMediaItem implements MediaItem {
         mediaItem.mBackgroundImageUrl = video.bgImageUrl;
         mediaItem.mCardImageUrl = video.cardImageUrl;
         mediaItem.mAuthor = video.author;
+        mediaItem.mAuthorImageUrl = video.authorImageUrl != null ? video.authorImageUrl
+                : video.mediaItem != null ? video.mediaItem.getAuthorImageUrl() : null;
+        mediaItem.mBrowseMetadata = video.browseMetadata != null ? video.browseMetadata
+                : video.mediaItem != null ? video.mediaItem.getBrowseMetadata() : null;
         mediaItem.mPercentWatched = (int) video.percentWatched;
         mediaItem.mStartTimeSeconds = video.startTimeSeconds;
         mediaItem.mBadgeText = video.badge;
@@ -123,6 +133,16 @@ public final class SimpleMediaItem implements MediaItem {
     @Override
     public String getAuthor() {
         return mAuthor;
+    }
+
+    @Override
+    public String getAuthorImageUrl() {
+        return mAuthorImageUrl;
+    }
+
+    @Override
+    public CharSequence getBrowseMetadata() {
+        return mBrowseMetadata;
     }
 
     @Override
