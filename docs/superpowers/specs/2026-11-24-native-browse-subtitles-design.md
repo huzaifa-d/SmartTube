@@ -17,6 +17,7 @@ The current subtitle defaults are yellow on a translucent background, 30sp, with
 - Restore a real channel name and avatar for selected tiles, retaining the existing avatar lookup and fallback behaviour.
 - Keep the channel row and divider above the metadata.
 - Show views on one line and the existing upload age, such as `4 years ago`, on a separate line. This is not a request for calendar dates.
+- Put a small diamond bullet before each of those two lines. Treat the bullets as decorative, without duplicating them in accessible text.
 - Insert a space between the numeric value and an abbreviated unit: `111 M views`, not `111M views`. Preserve localized wording, number formatting, and accessibility information.
 - When moving right, keep the selected tile at the leading edge of the row. Earlier tiles remain reachable with Left but are offscreen. Use the reclaimed space to show the next two tiles when available.
 - Preserve thumbnail size, selected-card details, title behaviour, focus zoom, previews, click/long-click, and other browse navigation.
@@ -106,7 +107,7 @@ Provide a one-time preference migration for every existing profile when that pro
 
 The browser companion contains the browse/speed mock and the final connected subtitle mock:
 
-- `.superpowers\brainstorm\1220-1795548348\content\channel-layout-preview-v2.html`
+- `.superpowers\brainstorm\1220-1795548348\content\channel-layout-preview-v8.html`
 - `.superpowers\brainstorm\1220-1795548348\content\subtitle-connected-21sp-v7.html`
 
 The first uses captured TV artwork; some channel avatars and unavailable metadata are illustrative. The subtitle scene is an illustration, not an actual playback capture. Browser text sizing approximates TV sizing and requires physical-device confirmation.
