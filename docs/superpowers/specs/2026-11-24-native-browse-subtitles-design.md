@@ -32,7 +32,7 @@ The current subtitle defaults are yellow on a translucent background, 30sp, with
 
 ### Subtitles
 
-- White Google Sans Regular at a 23sp base size.
+- White Google Sans Regular at a 21sp base size.
 - Black background at 60% opacity.
 - One vertically connected background box around all lines in a subtitle cue. Its width follows the widest line, with padding and rounded outer corners only. No gaps or doubled opacity where lines meet.
 - Preserve native text layout, wrapping, alignment, timing, position controls, character fallback, and subtitle selection.
@@ -107,7 +107,7 @@ Provide a one-time preference migration for every existing profile when that pro
 The browser companion contains the browse/speed mock and the final connected subtitle mock:
 
 - `.superpowers\brainstorm\1220-1795548348\content\channel-layout-preview-v2.html`
-- `.superpowers\brainstorm\1220-1795548348\content\subtitle-connected-v6.html`
+- `.superpowers\brainstorm\1220-1795548348\content\subtitle-connected-21sp-v7.html`
 
 The first uses captured TV artwork; some channel avatars and unavailable metadata are illustrative. The subtitle scene is an illustration, not an actual playback capture. Browser text sizing approximates TV sizing and requires physical-device confirmation.
 
