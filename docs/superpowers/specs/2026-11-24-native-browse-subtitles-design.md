@@ -6,7 +6,7 @@ Restore consistent channel details on selected TV browse tiles, improve the info
 
 The captured broken Janaab-e-Aali tile lacked the channel avatar/name row and combined the channel, views, and upload age in one metadata string. The working Memu Aagamu tile showed an avatar/name above a divider and views/age below it.
 
-The current TV `Metadata` model returns `null` from `getUserName()` and `getPublishedTime()` and concatenates generic metadata lines in `getViewCountText()`. `BrowseVideoCardPresenter` hides its uploader when no author is supplied. Other tile formats can supply the author, explaining the inconsistent presentation. A fix must handle the underlying data variants rather than infer every channel from a translated display string.
+The legacy Java TV `Metadata` model returns no author and concatenates generic metadata lines. The actual Kotlin Home provider already identifies linked or dedicated creator rows, but intentionally leaves single ambiguous combined rows unidentified. `BrowseVideoCardPresenter` hides its uploader when no author is supplied and does not request channel details in that case. The fix must cover the actual Kotlin provider and resolve missing identity rather than indiscriminately split translated strings.
 
 The current subtitle defaults are yellow on a translucent background, 30sp, with a bold system typeface. The native painter applies per-line background spans. Existing saved settings can preserve the old appearance even if defaults change.
 
@@ -30,6 +30,7 @@ The current subtitle defaults are yellow on a translucent background, 30sp, with
 - Offer `1x`, `1.2x`, `1.5x`, `1.7x`, `2x`, and `2.2x`, in that order.
 - Preserve the existing Up shortcut: eligible active playback immediately changes to 1.5x and opens the selector with 1.5x focused. Adding 1x allows returning to normal speed.
 - Hide the displayed dislike count. Preserve the dislike button and its action, and preserve likes and other metadata.
+- Dismiss the main playback controls after one second without input, both during playback and while paused. Do not dismiss suggested-video rows or the speed selector with this timer.
 
 ### Subtitles
 
@@ -45,8 +46,8 @@ The current subtitle defaults are yellow on a translucent background, 30sp, with
 - Work in the existing Android Java/native Leanback and ExoPlayer architecture.
 - Do not replace tiles with a WebView, introduce a new subtitle rendering framework, or add a runtime font download.
 - Do not redesign the rail, branding, title placement, playback transport controls, recommendations, or subtitle language selection.
-- Do not change the menu timeout as part of this request.
-- Current controls default to hiding after three idle seconds while playing. Paused playback does not auto-hide controls; suggested-video rows remain open. The speed selector has no dismissal timer. The TV's saved timeout has not been read.
+- The original controls default to three idle seconds while playing and remain open while paused. Replace that with the requested one-second behaviour, including existing saved settings on their next load. Later explicit timeout customization remains effective.
+- Suggested-video rows remain open. The speed selector still has no dismissal timer. Do not dismiss dialogs or loading/seek interactions through the main-controls timer.
 - Preserve unrelated dirty edits, including existing playback-speed-menu changes. Re-read current files before editing.
 - Do not commit unrelated files, push, install an APK, launch an app, or navigate the shared TV without separate authorization. A design-only commit is part of the brainstorming workflow.
 
@@ -68,7 +69,7 @@ Custom replacement components offer more layout freedom but duplicate working be
 
 Correct TV tile metadata interpretation in `MediaServiceCore` where structural information is available. Preserve the existing generic subtitle/metadata behaviour required by other consumers, or introduce narrowly scoped structured accessors if changing existing methods would affect them. Pass distinct channel, views, and upload-age values to browse presentation.
 
-Handle both the two-line channel-plus-stats fixture and the combined metadata shape demonstrated by the broken tile. Use actual channel metadata when it is absent from the tile; reuse existing batched video/channel lookup rather than create competing requests. Never put a video thumbnail in the avatar slot.
+Handle both the two-line channel-plus-stats fixture and the combined metadata shape demonstrated by the broken tile. Use authoritative selected-video metadata when identity or statistics are absent, owning the request independently of playback. Reuse the existing batched avatar lookup after channel identity is known; never put a video thumbnail in the avatar slot.
 
 Do not split arbitrary translated strings on spaces or treat the first bullet-separated segment as a channel without verifying its meaning. Missing/failed metadata should remain visibly unavailable, with repository-standard logging, rather than inventing a channel or count.
 
@@ -97,7 +98,7 @@ Provide a one-time preference migration for every existing profile when that pro
 ## Builder decisions and remaining choices
 
 - Proposed mock corner radii: subtitle box 10dp, duration badge approximately 4–5dp, Shorts approximately 14dp. Adjust only as needed to reproduce the approved visual intent and avoid clipping.
-- Retain the current immediate 1.5x shortcut, dislike button, and dismissal timing; these are explicitly stated assumptions, not new user-requested behaviour.
+- Retain the current immediate 1.5x shortcut and dislike button. The user subsequently changed main-controls dismissal to one second, including while paused.
 - On a final row with fewer than two upcoming items, show only available items. Never fabricate or duplicate tiles.
 - Reuse shared helpers where they actually fit. The existing `RoundedBackgroundSpan` is a replacement span that does not implement a connected multiline rounded box; it is not an automatic solution.
 - Exact metadata accessors, migration mechanics, font packaging location, and focused test selectors are implementation choices, subject to the invariants above.
@@ -126,4 +127,4 @@ The first uses captured TV artwork; some channel avatars and unavailable metadat
 
 ## Approval status
 
-The native approach and subtitle visual choices have been discussed. This written design still requires user approval before implementation or invoking the implementation-planning skill.
+The user approved the written native design, then explicitly requested one-second dismissal while paused and instructed implementation to proceed. Implementation is inline; upstream integration and deployment remain outside scope.

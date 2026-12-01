@@ -19,6 +19,8 @@ public final class SimpleMediaItem implements MediaItem {
     private String mBackgroundImageUrl;
     private String mAuthor;
     private CharSequence mBrowseMetadata;
+    private CharSequence mBrowseViewCount;
+    private String mBrowseUploadDate;
     private String mAuthorImageUrl;
     private int mPercentWatched;
     private int mStartTimeSeconds;
@@ -50,6 +52,8 @@ public final class SimpleMediaItem implements MediaItem {
         mediaItem.mChannelId = metadata.getChannelId();
         mediaItem.mAuthor = metadata.getAuthor();
         mediaItem.mAuthorImageUrl = metadata.getAuthorImageUrl();
+        mediaItem.mBrowseViewCount = metadata.getViewCount();
+        mediaItem.mBrowseUploadDate = metadata.getPublishedDate();
         mediaItem.mBrowseMetadata = com.liskovsoft.googlecommon.common.helpers.YouTubeHelper.createInfo(
                 metadata.getViewCount(), metadata.getPublishedDate());
 
@@ -73,6 +77,10 @@ public final class SimpleMediaItem implements MediaItem {
                 : video.mediaItem != null ? video.mediaItem.getAuthorImageUrl() : null;
         mediaItem.mBrowseMetadata = video.browseMetadata != null ? video.browseMetadata
                 : video.mediaItem != null ? video.mediaItem.getBrowseMetadata() : null;
+        mediaItem.mBrowseViewCount = video.browseViewCount != null ? video.browseViewCount
+                : video.mediaItem != null ? video.mediaItem.getBrowseViewCount() : null;
+        mediaItem.mBrowseUploadDate = video.browseUploadDate != null ? video.browseUploadDate
+                : video.mediaItem != null ? video.mediaItem.getBrowseUploadDate() : null;
         mediaItem.mPercentWatched = (int) video.percentWatched;
         mediaItem.mStartTimeSeconds = video.startTimeSeconds;
         mediaItem.mBadgeText = video.badge;
@@ -143,6 +151,16 @@ public final class SimpleMediaItem implements MediaItem {
     @Override
     public CharSequence getBrowseMetadata() {
         return mBrowseMetadata;
+    }
+
+    @Override
+    public CharSequence getBrowseViewCount() {
+        return mBrowseViewCount;
+    }
+
+    @Override
+    public String getBrowseUploadDate() {
+        return mBrowseUploadDate;
     }
 
     @Override

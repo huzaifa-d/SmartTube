@@ -767,6 +767,8 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
         if (VERSION.SDK_INT >= 19) {
             mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_system));
         }
+        mSubtitleStyles.add(new SubtitleStyle(R.string.subtitle_google_sans_connected,
+                R.color.white, R.color.transparent, CaptionStyleCompat.EDGE_TYPE_NONE, true));
     }
 
     /**
@@ -786,7 +788,7 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
 
         int yellowOnSemiBgSubIdx = 4;
         mOKButtonBehavior = Helpers.parseInt(split, 0, OK_ONLY_UI);
-        mUiHideTimeoutSec = Helpers.parseInt(split, 1, 3);
+        mUiHideTimeoutSec = Helpers.parseInt(split, 1, 1);
         // mIsAbsoluteDateEnabled
         mSeekPreviewMode = Helpers.parseInt(split, 3, SEEK_PREVIEW_SINGLE);
         mIsSeekConfirmPauseEnabled = Helpers.parseBoolean(split, 4, false);
@@ -861,6 +863,18 @@ public class PlayerData extends DataChangeBase implements PlayerConstants, Profi
 
         if (mSubtitleStyleIndex >= mSubtitleStyles.size()) {
             mSubtitleStyleIndex = yellowOnSemiBgSubIdx;
+        }
+
+        if (!"true".equals(mPrefs.getProfileData("native_controls_timeout_v1"))) {
+            mUiHideTimeoutSec = 1;
+            persistStateInt();
+            mPrefs.setProfileData("native_controls_timeout_v1", "true");
+        }
+        if (!"true".equals(mPrefs.getProfileData("native_subtitle_appearance_v1"))) {
+            mSubtitleStyleIndex = mSubtitleStyles.size() - 1;
+            mSubtitleScale = 1f;
+            persistStateInt();
+            mPrefs.setProfileData("native_subtitle_appearance_v1", "true");
         }
     }
 

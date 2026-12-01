@@ -147,6 +147,15 @@ public class BrowseImageCardView extends ComplexImageCardView {
     }
 
     @Override
+    public void setBadgeColor(int color) {
+        super.setBadgeColor(color);
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(color);
+        background.setCornerRadius(4 * getResources().getDisplayMetrics().density);
+        findViewById(R.id.extra_text_badge).setBackground(background);
+    }
+
+    @Override
     public CharSequence getContentText() {
         return ((TextView) findViewById(R.id.content_text)).getText();
     }

@@ -64,7 +64,7 @@ public final class ProgressBarManager {
                 rootView.getContext(), null, android.R.attr.progressBarStyleLarge);
         progressBarView.setIndeterminate(true);
         progressBarView.setIndeterminateDrawable(
-                new GyroscopeLoadingDrawable(rootView.getResources().getDisplayMetrics().density));
+                new RotatingSquaresLoadingDrawable(rootView.getResources().getDisplayMetrics().density));
 
         FrameLayout.LayoutParams progressBarParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,

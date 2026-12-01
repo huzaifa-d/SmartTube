@@ -1,74 +1,64 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc;
 
 import android.graphics.Canvas;
-import android.graphics.Camera;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.PixelFormat;
-import android.graphics.Region;
 import android.graphics.drawable.Animatable;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
+import android.view.animation.Interpolator;
 
-/** Native adaptation of CSS Loaders circle26; attribution is in browse-loader-MIT-LICENSE.txt. */
-public final class GyroscopeLoadingDrawable extends Drawable implements Animatable, Runnable {
+import androidx.core.view.animation.PathInterpolatorCompat;
+
+public final class RotatingSquaresLoadingDrawable extends Drawable implements Animatable, Runnable {
+    private static final long ROTATION_MS = 7000;
+    private static final Interpolator EASING = PathInterpolatorCompat.create(.42f, 0, .58f, 1);
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Camera mCamera = new Camera();
-    private final Matrix mProjection = new Matrix();
-    private final Path mCircle = new Path();
-    private final float mOffset;
-    private static final float[] X = {1, 1, 0, -1, -1, -1, 0, 1, 1};
-    private static final float[] Y = {0, 1, 1, 1, 0, -1, -1, -1, 0};
+    private final float mSquareSize;
+    private final float mStrokeWidth;
     private final int mSize;
     private boolean mRunning;
     private long mStartTime;
     private int mAlpha = 255;
 
-    public GyroscopeLoadingDrawable(float density) {
-        mSize = Math.round(48 * density);
-        mOffset = 3 * density;
+    public RotatingSquaresLoadingDrawable(float density) {
+        mSquareSize = 48 * density;
+        mStrokeWidth = 2 * density;
+        // A rotating square needs its diagonal plus an antialias gutter.
+        mSize = (int) Math.ceil(mSquareSize * Math.sqrt(2)) + 2;
+        mPaint.setStyle(Paint.Style.STROKE);
     }
 
     @Override
     public void draw(Canvas canvas) {
-        float radius = Math.min(getBounds().width(), getBounds().height()) / 2f - mOffset * 2;
-        if (radius <= 0) {
+        if (getBounds().isEmpty()) {
             return;
         }
-        float phase = ((SystemClock.uptimeMillis() - mStartTime) % 1000) / 1000f;
+        float scale = Math.min(1f, Math.min(getBounds().width(), getBounds().height()) / (float) mSize);
+        mPaint.setStrokeWidth(mStrokeWidth * scale);
+        float edge = (mSquareSize * scale - mPaint.getStrokeWidth()) / 2;
+        long elapsed = mRunning ? (SystemClock.uptimeMillis() - mStartTime) % (ROTATION_MS * 2) : 0;
+        float progress = elapsed <= ROTATION_MS
+                ? elapsed / (float) ROTATION_MS : 2 - elapsed / (float) ROTATION_MS;
+        // CSS easing restarts at each quarter-turn keyframe, not just at each full turn.
+        float step = progress * 4;
+        int quarter = Math.min(3, (int) step);
+        float angle = 90 * (quarter + EASING.getInterpolation(step - quarter));
         int saved = canvas.save();
         canvas.translate(getBounds().exactCenterX(), getBounds().exactCenterY());
-        canvas.rotate(45);
-        drawOrbit(canvas, radius, phase, Color.RED, true);
-        drawOrbit(canvas, radius, (phase + .6f) % 1, Color.WHITE, false);
+        drawSquare(canvas, edge, angle, Color.WHITE);
+        drawSquare(canvas, edge, 360 - angle, 0xffff3d00);
         canvas.restoreToCount(saved);
     }
 
-    private void drawOrbit(Canvas canvas, float radius, float phase, int color, boolean tiltX) {
-        float step = phase * 8;
-        int index = (int) step;
-        float fraction = step - index;
-        float x = (X[index] + (X[index + 1] - X[index]) * fraction) * mOffset;
-        float y = (Y[index] + (Y[index + 1] - Y[index]) * fraction) * mOffset;
+    private void drawSquare(Canvas canvas, float edge, float angle, int color) {
         int saved = canvas.save();
-        mCamera.save();
-        if (tiltX) {
-            mCamera.rotateX(70);
-        } else {
-            mCamera.rotateY(70);
-        }
-        mCamera.getMatrix(mProjection);
-        mCamera.restore();
-        canvas.concat(mProjection);
-        mCircle.reset();
-        mCircle.addCircle(0, 0, radius, Path.Direction.CW);
-        canvas.clipPath(mCircle, Region.Op.DIFFERENCE);
+        canvas.rotate(angle);
         mPaint.setColor(color);
         mPaint.setAlpha(mAlpha);
-        canvas.drawCircle(x, y, radius, mPaint);
+        canvas.drawRect(-edge, -edge, edge, edge, mPaint);
         canvas.restoreToCount(saved);
     }
 

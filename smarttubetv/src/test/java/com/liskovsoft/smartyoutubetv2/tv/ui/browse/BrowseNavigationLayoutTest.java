@@ -207,8 +207,9 @@ public class BrowseNavigationLayoutTest {
         layout.measure(size, size);
         layout.layout(0, 0, 1000, 1000);
         second.requestFocus();
-        assertFalse(layout.dispatchKeyEvent(
+        assertTrue(layout.dispatchKeyEvent(
                 new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)));
+        assertTrue(first.hasFocus());
         assertSame(first, FocusFinder.getInstance().findNextFocus(
                 content, second, View.FOCUS_LEFT));
         assertFalse(model.isRailFocused());

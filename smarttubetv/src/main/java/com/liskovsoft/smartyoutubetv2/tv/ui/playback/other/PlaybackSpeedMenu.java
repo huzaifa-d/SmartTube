@@ -9,10 +9,12 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.common.utils.NavigationSound;
 
 public final class PlaybackSpeedMenu {
     public interface Listener {
@@ -36,21 +38,24 @@ public final class PlaybackSpeedMenu {
                     }
                     return true;
                 }
-                return super.dispatchKeyEvent(event);
+                return NavigationSound.instance(getContext()).dispatch(
+                        getRootView(), event, super::dispatchKeyEvent);
             }
         };
         menu.setOrientation(LinearLayout.VERTICAL);
         menu.setPadding(padding, padding, padding, padding);
-        TextView heading = new TextView(context);
-        heading.setText(R.string.video_speed);
-        heading.setTextColor(0xffd7ced6);
-        heading.setTextSize(12);
+        ImageView heading = new ImageView(context);
+        heading.setImageResource(R.drawable.action_video_speed);
+        heading.setContentDescription(context.getString(R.string.video_speed));
         heading.setPadding(padding, 0, padding, padding);
-        menu.addView(heading);
+        heading.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        menu.addView(heading, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(40 * density)));
         TextView initial = null;
-        for (float speed : new float[]{1.2f, 1.5f, 1.7f, 2f}) {
+        for (float speed : new float[]{1f, 1.2f, 1.5f, 1.7f, 2f, 2.2f}) {
             TextView option = new TextView(context);
-            option.setText((speed == 2f ? "2" : String.valueOf(speed)) + "x");
+            option.setText((speed == (int) speed
+                    ? String.valueOf((int) speed) : String.valueOf(speed)) + "x");
             option.setTextColor(new android.content.res.ColorStateList(
                     new int[][]{new int[]{android.R.attr.state_focused}, new int[]{}},
                     new int[]{0xff15151d, Color.WHITE}));

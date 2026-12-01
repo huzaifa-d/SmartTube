@@ -4,4 +4,7 @@
     <item name="browse_card_navigation" type="id" />
     <item name="browse_card_video" type="id" />
     <item name="browse_card_details" type="id" />
+    <item name="browse_card_upload_date" type="id" />
+    <item name="browse_selected_details" type="id" />
+    <item name="browse_card_stats_divider" type="id" />
 </resources>

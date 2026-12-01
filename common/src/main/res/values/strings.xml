@@ -756,4 +756,5 @@
         <item quantity="one">%s second</item>
         <item quantity="other">%s seconds</item>
     </plurals>
+    <string name="subtitle_google_sans_connected">Google Sans: white, rounded background</string>
 </resources>

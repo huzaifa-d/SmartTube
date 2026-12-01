@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.os.Build;
 import android.text.TextUtils;
+import android.text.SpannableStringBuilder;
 import android.util.Pair;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,9 +26,14 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseImageCardView;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFadingTitleView;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFonts;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseChannelAvatars;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseSelectedDetails;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class BrowseVideoCardPresenter extends VideoCardPresenter {
+    private static final Pattern COUNT_UNIT =
+            Pattern.compile("(\\p{Nd}(?:[.,]\\p{Nd}+)?)([KMB])(?=\\s|$)");
     @Override
     protected ComplexImageCardView createCardView(Context context) {
         return new BrowseImageCardView(context) {
@@ -101,29 +107,16 @@ public final class BrowseVideoCardPresenter extends VideoCardPresenter {
         detailsBody.addView(uploader, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         uploader.setVisibility(View.GONE);
-        TextView stats = new TextView(card.getContext());
-        stats.setId(R.id.browse_card_stats);
-        stats.setTextSize(12);
-        stats.setTypeface(BrowseFonts.regular(card.getContext()));
-        stats.setTextColor(0xffece6eb);
-        stats.setPadding(0, dp(card, 6), 0, 0);
-        stats.setBackground(new android.graphics.drawable.Drawable() {
-            private final android.graphics.Paint line = new android.graphics.Paint();
-            @Override public void draw(android.graphics.Canvas canvas) {
-                line.setColor(0x30ffffff);
-                line.setStrokeWidth(Math.max(1, dp(stats, 1) / 2f));
-                canvas.drawLine(getBounds().left, getBounds().top,
-                        getBounds().right, getBounds().top, line);
-            }
-            @Override public void setAlpha(int alpha) { }
-            @Override public void setColorFilter(android.graphics.ColorFilter filter) { }
-            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
-        });
-        stats.setVisibility(View.GONE);
-        LinearLayout.LayoutParams statsParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        statsParams.topMargin = dp(card, 4);
-        detailsBody.addView(stats, statsParams);
+        View divider = new View(card.getContext());
+        divider.setId(R.id.browse_card_stats_divider);
+        divider.setBackgroundColor(0x30ffffff);
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(card, 1));
+        dividerParams.topMargin = dp(card, 6);
+        dividerParams.bottomMargin = dp(card, 4);
+        detailsBody.addView(divider, dividerParams);
+        addMetadataRow(detailsBody, R.id.browse_card_stats);
+        addMetadataRow(detailsBody, R.id.browse_card_upload_date);
         ScrollView details = new ScrollView(card.getContext());
         details.setId(R.id.browse_card_details);
         details.setFocusable(false);
@@ -138,6 +131,31 @@ public final class BrowseVideoCardPresenter extends VideoCardPresenter {
         }
         updateCardBackgroundColor(card, false);
         return holder;
+    }
+
+    private void addMetadataRow(LinearLayout parent, int id) {
+        LinearLayout row = new LinearLayout(parent.getContext());
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(parent, 2), 0, dp(parent, 2));
+        View diamond = new View(parent.getContext());
+        diamond.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        diamond.setBackgroundColor(0xffece6eb);
+        diamond.setRotation(45);
+        LinearLayout.LayoutParams bulletParams = new LinearLayout.LayoutParams(dp(parent, 3), dp(parent, 3));
+        bulletParams.setMarginStart(dp(parent, 2));
+        bulletParams.setMarginEnd(dp(parent, 7));
+        row.addView(diamond, bulletParams);
+        TextView label = new TextView(parent.getContext());
+        label.setId(id);
+        label.setTextSize(12);
+        label.setTypeface(BrowseFonts.regular(parent.getContext()));
+        label.setTextColor(0xffece6eb);
+        label.setSingleLine(true);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        row.setVisibility(View.GONE);
+        parent.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     @android.annotation.TargetApi(21)
@@ -195,10 +213,24 @@ public final class BrowseVideoCardPresenter extends VideoCardPresenter {
                 : video.mediaItem != null ? video.mediaItem.getAuthor() : null;
         card.setContentText(author);
         TextView stats = card.findViewById(R.id.browse_card_stats);
-        stats.setText(video.browseMetadata != null ? video.browseMetadata
-                : video.mediaItem != null ? video.mediaItem.getBrowseMetadata() : null);
+        stats.setText(formatViews(video.browseViewCount != null ? video.browseViewCount
+                : video.mediaItem != null ? video.mediaItem.getBrowseViewCount() : null));
+        TextView age = card.findViewById(R.id.browse_card_upload_date);
+        age.setText(video.browseUploadDate != null ? video.browseUploadDate
+                : video.mediaItem != null ? video.mediaItem.getBrowseUploadDate() : null);
         updateCardBackgroundColor(card, card.isSelected());
         updateSideDetails(card, card.isSelected());
+        card.requestLayout();
+    }
+
+    private static CharSequence formatViews(CharSequence views) {
+        if (views == null) return null;
+        SpannableStringBuilder result = new SpannableStringBuilder(views);
+        Matcher matcher = COUNT_UNIT.matcher(views);
+        java.util.List<Integer> positions = new java.util.ArrayList<>();
+        while (matcher.find()) positions.add(matcher.start(2));
+        for (int i = positions.size() - 1; i >= 0; i--) result.insert(positions.get(i), " ");
+        return result;
     }
 
     private void updateSideDetails(ComplexImageCardView card, boolean selected) {
@@ -208,13 +240,20 @@ public final class BrowseVideoCardPresenter extends VideoCardPresenter {
         }
         TextView author = card.findViewById(R.id.content_text);
         TextView stats = card.findViewById(R.id.browse_card_stats);
+        TextView age = card.findViewById(R.id.browse_card_upload_date);
         ImageView avatar = card.findViewById(R.id.browse_card_avatar);
         boolean hasAuthor = selected && !TextUtils.isEmpty(author.getText());
         boolean hasStats = selected && !TextUtils.isEmpty(stats.getText());
+        boolean hasAge = selected && !TextUtils.isEmpty(age.getText());
         author.setVisibility(hasAuthor ? View.VISIBLE : View.GONE);
         card.findViewById(R.id.browse_card_uploader).setVisibility(hasAuthor ? View.VISIBLE : View.GONE);
         stats.setVisibility(hasStats ? View.VISIBLE : View.GONE);
-        details.setVisibility(hasAuthor || hasStats ? View.VISIBLE : View.GONE);
+        ((View) stats.getParent()).setVisibility(hasStats ? View.VISIBLE : View.GONE);
+        age.setVisibility(hasAge ? View.VISIBLE : View.GONE);
+        ((View) age.getParent()).setVisibility(hasAge ? View.VISIBLE : View.GONE);
+        card.findViewById(R.id.browse_card_stats_divider)
+                .setVisibility(hasStats || hasAge ? View.VISIBLE : View.GONE);
+        details.setVisibility(hasAuthor || hasStats || hasAge ? View.VISIBLE : View.GONE);
         ((ScrollView) details).scrollTo(0, 0);
         BrowseChannelAvatars.instance().clear(avatar);
         Video video = (Video) card.getTag(R.id.browse_card_video);
@@ -224,10 +263,16 @@ public final class BrowseVideoCardPresenter extends VideoCardPresenter {
                             : video.mediaItem != null ? video.mediaItem.getAuthorImageUrl() : null,
                     video.videoId);
         }
+        if (selected && video != null) {
+            BrowseSelectedDetails.instance().bind(card, video, () -> bindText(card, video));
+        } else {
+            BrowseSelectedDetails.instance().clear(card);
+        }
     }
 
     @Override
     public void onUnbindViewHolder(ViewHolder holder) {
+        BrowseSelectedDetails.instance().clear(holder.view);
         holder.view.setTag(R.id.browse_card_video, null);
         super.onUnbindViewHolder(holder);
         ComplexImageCardView card = (ComplexImageCardView) holder.view;
@@ -239,6 +284,11 @@ public final class BrowseVideoCardPresenter extends VideoCardPresenter {
         TextView stats = card.findViewById(R.id.browse_card_stats);
         stats.setText(null);
         stats.setVisibility(View.GONE);
+        ((View) stats.getParent()).setVisibility(View.GONE);
+        TextView age = card.findViewById(R.id.browse_card_upload_date);
+        age.setText(null);
+        age.setVisibility(View.GONE);
+        ((View) age.getParent()).setVisibility(View.GONE);
         card.findViewById(R.id.browse_card_details).setVisibility(View.GONE);
     }
 

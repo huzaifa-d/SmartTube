@@ -71,8 +71,9 @@ public class PlayerUIController extends BasePlayerController {
             return;
         }
 
-        // Playing the video and dialog overlay isn't shown
-        if (getPlayer().isPlaying() && !getAppDialogPresenter().isDialogShown()) {
+        boolean stablePlayback = getPlayer().isPlaying()
+                || (mEngineReady && getPlayer().containsMedia() && !getPlayer().getPlayWhenReady());
+        if (stablePlayback && !getAppDialogPresenter().isDialogShown()) {
             if (getPlayer().isControlsShown()) { // don't hide when suggestions is shown
                 getPlayer().showOverlay(false);
                 mOverlayHideTimeMs = System.currentTimeMillis();
@@ -308,6 +309,7 @@ public class PlayerUIController extends BasePlayerController {
         }
 
         getPlayer().updateEndingTime();
+        enableUiAutoHideTimeout();
     }
 
     @Override

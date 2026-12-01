@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
-import android.view.FocusFinder;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -262,11 +261,16 @@ public final class BrowseNavigationLayout extends FrameLayout {
             if (!isInside(focused, boundary)) {
                 return super.dispatchKeyEvent(event);
             }
-            View next = FocusFinder.getInstance().findNextFocus(boundary, focused, View.FOCUS_LEFT);
-            if (next == null || next == focused) {
-                openNavigation();
+            // Let scrolling grids materialize off-screen items before considering the sidebar.
+            View next = focused.focusSearch(View.FOCUS_LEFT);
+            if (next != null && isInside(next, boundary)) {
+                if (next != focused) {
+                    next.requestFocus(View.FOCUS_LEFT);
+                }
                 return true;
             }
+            openNavigation();
+            return true;
         }
         return super.dispatchKeyEvent(event);
     }

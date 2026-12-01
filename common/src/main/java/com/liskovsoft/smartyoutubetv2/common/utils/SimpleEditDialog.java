@@ -90,6 +90,7 @@ public class SimpleEditDialog {
             return;
         }
 
+        NavigationSound.install(configDialog.getWindow());
         configDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener((view) -> {
             String newValue = editField.getText().toString();
 

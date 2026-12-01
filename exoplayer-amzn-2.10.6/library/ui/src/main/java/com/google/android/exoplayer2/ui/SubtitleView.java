@@ -59,6 +59,7 @@ public final class SubtitleView extends View implements TextOutput {
   private boolean applyEmbeddedStyles;
   private boolean applyEmbeddedFontSizes;
   private CaptionStyleCompat style;
+  private float windowCornerRadius;
   private float bottomPaddingFraction;
 
   public SubtitleView(Context context) {
@@ -219,6 +220,18 @@ public final class SubtitleView extends View implements TextOutput {
   }
 
   /**
+   * Sets the corner radius of the caption window background.
+   *
+   * @param radius The corner radius in pixels.
+   */
+  public void setWindowCornerRadius(float radius) {
+    if (windowCornerRadius != radius) {
+      windowCornerRadius = radius;
+      invalidate();
+    }
+  }
+
+  /**
    * Sets the caption style.
    *
    * @param style A style for the view.
@@ -282,6 +295,7 @@ public final class SubtitleView extends View implements TextOutput {
       Cue cue = cues.get(i);
       float cueTextSizePx = resolveCueTextSize(cue, rawViewHeight, viewHeightMinusPadding);
       SubtitlePainter painter = painters.get(i);
+      painter.setWindowCornerRadius(windowCornerRadius);
       painter.draw(
           cue,
           applyEmbeddedStyles,

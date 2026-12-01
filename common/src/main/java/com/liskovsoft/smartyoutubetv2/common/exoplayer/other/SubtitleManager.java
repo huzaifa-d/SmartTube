@@ -32,22 +32,30 @@ public class SubtitleManager implements TextOutput, OnDataChange {
     private final AppPrefs mPrefs;
     private final PlayerData mPlayerData;
     private CharSequence subsBuffer;
+    private static Typeface sGoogleSans;
 
     public static class SubtitleStyle {
         public final int nameResId;
         public final int subsColorResId;
         public final int backgroundColorResId;
         public final int captionStyle;
+        public final boolean connectedBox;
 
         public SubtitleStyle(int nameResId) {
             this(nameResId, -1, -1, -1);
         }
 
         public SubtitleStyle(int nameResId, int subsColorResId, int backgroundColorResId, int captionStyle) {
+            this(nameResId, subsColorResId, backgroundColorResId, captionStyle, false);
+        }
+
+        public SubtitleStyle(int nameResId, int subsColorResId, int backgroundColorResId,
+                int captionStyle, boolean connectedBox) {
             this.nameResId = nameResId;
             this.subsColorResId = subsColorResId;
             this.backgroundColorResId = backgroundColorResId;
             this.captionStyle = captionStyle;
+            this.connectedBox = connectedBox;
         }
 
         public boolean isSystem() {
@@ -134,6 +142,8 @@ public class SubtitleManager implements TextOutput, OnDataChange {
             mSubtitleView.setApplyEmbeddedStyles(false);
 
             SubtitleStyle subtitleStyle = getSubtitleStyle();
+            mSubtitleView.setWindowCornerRadius(subtitleStyle.connectedBox
+                    ? 10 * mContext.getResources().getDisplayMetrics().density : 0);
 
             if (subtitleStyle.isSystem()) {
                 if (VERSION.SDK_INT >= 19) {
@@ -154,13 +164,25 @@ public class SubtitleManager implements TextOutput, OnDataChange {
 
         CaptionStyleCompat style =
                 new CaptionStyleCompat(textColor,
-                        backgroundColor, Color.TRANSPARENT,
+                        subtitleStyle.connectedBox ? Color.TRANSPARENT : backgroundColor,
+                        subtitleStyle.connectedBox ? 0x99000000 : Color.TRANSPARENT,
                         subtitleStyle.captionStyle,
-                        outlineColor, Typeface.DEFAULT_BOLD);
+                        outlineColor, subtitleStyle.connectedBox ? googleSans() : Typeface.DEFAULT_BOLD);
         mSubtitleView.setStyle(style);
 
-        float textSize = getTextSizePx();
+        float textSize = subtitleStyle.connectedBox
+                ? TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 21,
+                        mContext.getResources().getDisplayMetrics()) * mPlayerData.getSubtitleScale()
+                : getTextSizePx();
         mSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, textSize);
+    }
+
+    private Typeface googleSans() {
+        if (sGoogleSans == null) {
+            sGoogleSans = Typeface.createFromAsset(mContext.getAssets(),
+                    "subtitle-fonts/GoogleSans-Regular.ttf");
+        }
+        return sGoogleSans;
     }
 
     @RequiresApi(19)

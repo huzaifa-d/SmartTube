@@ -49,6 +49,67 @@ import static org.junit.Assert.*;
 public class BrowseVideoCardPresenterTest {
     @Test
     @Config(sdk = 17, shadows = DrawingViewGroupShadow.class)
+    public void shortsClippingKeepsPortraitThumbnailsAndTheirLoadedImageVisible() {
+        Activity activity = activity();
+        ShortsCardPresenter presenter = new ShortsCardPresenter();
+        ComplexImageCardView card = (ComplexImageCardView) presenter
+                .onCreateViewHolder(new FrameLayout(activity)).view;
+        activity.setContentView(card);
+        Pair<Integer, Integer> dimensions = presenter.getCardDimensPx(activity);
+        card.setMainImageDimensions(dimensions.first, dimensions.second);
+        java.util.concurrent.atomic.AtomicInteger draws = new java.util.concurrent.atomic.AtomicInteger();
+        Drawable thumbnail = new android.graphics.drawable.ColorDrawable(android.graphics.Color.RED) {
+            @Override public void draw(android.graphics.Canvas canvas) {
+                draws.incrementAndGet();
+                super.draw(canvas);
+            }
+        };
+        new com.bumptech.glide.request.target.DrawableImageViewTarget(card.getMainImageView())
+                .onResourceReady(thumbnail, null);
+        card.measure(0, 0);
+        card.layout(0, 0, card.getMeasuredWidth(), card.getMeasuredHeight());
+        View image = card.findViewById(R.id.main_image_wrapper);
+        assertTrue("Shorts must retain their portrait geometry", image.getHeight() > image.getWidth());
+        java.util.concurrent.atomic.AtomicInteger clips = new java.util.concurrent.atomic.AtomicInteger();
+        android.graphics.Canvas canvas = new android.graphics.Canvas(android.graphics.Bitmap.createBitmap(
+                card.getWidth(), card.getHeight(), android.graphics.Bitmap.Config.ARGB_8888)) {
+            @Override public boolean clipPath(android.graphics.Path path) {
+                clips.incrementAndGet();
+                return super.clipPath(path);
+            }
+        };
+        card.draw(canvas);
+        assertTrue("The Shorts thumbnail must use the rounded clipping path", clips.get() > 0);
+        assertTrue("Rounding must not hide loaded artwork", draws.get() > 0);
+    }
+
+    @Test
+    public void viewsAndRelativeDateHaveIndependentRowsAndOnlyCountsGainSpaces() {
+        Activity activity = activity();
+        BrowseVideoCardPresenter presenter = new BrowseVideoCardPresenter();
+        Presenter.ViewHolder holder = presenter.onCreateViewHolder(new FrameLayout(activity));
+        ComplexImageCardView card = (ComplexImageCardView) holder.view;
+        Video video = new Video();
+        video.author = "Channel \u2022 literal bullet";
+        video.browseUploadDate = "4 years ago";
+        for (String[] example : new String[][]{{"111M views", "111 M views"},
+                {"1.2M vues", "1.2 M vues"}, {"11 M views", "11 M views"},
+                {"123 views", "123 views"}}) {
+            video.browseViewCount = example[0];
+            presenter.bindText(card, video);
+            card.setSelected(true);
+            assertEquals(example[1], ((TextView) card.findViewById(R.id.browse_card_stats))
+                    .getText().toString());
+            assertEquals("4 years ago", ((TextView) card.findViewById(R.id.browse_card_upload_date))
+                    .getText().toString());
+            assertEquals(video.author, card.getContentText().toString());
+        }
+        presenter.onUnbindViewHolder(holder);
+        assertEquals(View.GONE, card.findViewById(R.id.browse_card_upload_date).getVisibility());
+    }
+
+    @Test
+    @Config(sdk = 17, shadows = DrawingViewGroupShadow.class)
     public void loadedThumbnailActuallyDrawsAfterBrowseMeasurementAndRecycling() {
         verifyLoadedThumbnail(true);
     }
@@ -295,6 +356,8 @@ public class BrowseVideoCardPresenterTest {
         Video video = Video.from(new WrapperMediaItem(deserializeHomeItem(output.toString("UTF-8"))));
         assertEquals("\u041c\u043e\u0439 \u041a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440", video.author);
         assertEquals("358K views \u2022 3 months ago", video.browseMetadata.toString());
+        assertEquals("358K views", video.browseViewCount.toString());
+        assertEquals("3 months ago", video.browseUploadDate);
         Activity activity = activity();
         BrowseVideoCardPresenter presenter = new BrowseVideoCardPresenter();
         Presenter.ViewHolder holder = presenter.onCreateViewHolder(new FrameLayout(activity));
@@ -302,8 +365,10 @@ public class BrowseVideoCardPresenterTest {
         assertEquals(View.GONE, holder.view.findViewById(R.id.content_text).getVisibility());
         holder.view.setSelected(true);
         assertEquals(View.VISIBLE, holder.view.findViewById(R.id.browse_card_stats).getVisibility());
-        assertEquals("358K views \u2022 3 months ago",
+        assertEquals("358 K views",
                 ((TextView) holder.view.findViewById(R.id.browse_card_stats)).getText().toString());
+        assertEquals("3 months ago",
+                ((TextView) holder.view.findViewById(R.id.browse_card_upload_date)).getText().toString());
         String combined = "{\"tileRenderer\":{\"style\":\"TILE_STYLE_YTLR_DEFAULT\","
                 + "\"contentType\":\"TILE_CONTENT_TYPE_VIDEO\",\"metadata\":{\"tileMetadataRenderer\":"
                 + "{\"lines\":[{\"lineRenderer\":{\"items\":[{\"lineItemRenderer\":{\"text\":"
@@ -321,11 +386,15 @@ public class BrowseVideoCardPresenterTest {
         assertTrue(original.browseMetadata.toString().contains("3 days ago"));
         Video restored = Video.fromString(Video.from(original).toString());
         assertNotNull(restored);
+        assertEquals("12K views", restored.browseViewCount.toString());
+        assertEquals("3 days ago", restored.browseUploadDate);
         assertEquals(original.author, restored.author);
         assertEquals(original.browseMetadata.toString(), restored.browseMetadata.toString());
         Video converted = Video.from(com.liskovsoft.smartyoutubetv2.common.app.models.data.SimpleMediaItem.from(restored));
         assertEquals(original.author, converted.author);
         assertEquals(original.browseMetadata.toString(), converted.browseMetadata.toString());
+        assertEquals(original.browseViewCount.toString(), converted.browseViewCount.toString());
+        assertEquals(original.browseUploadDate, converted.browseUploadDate);
         Activity activity = activity();
         BrowseVideoCardPresenter presenter = new BrowseVideoCardPresenter();
         Presenter.ViewHolder holder = presenter.onCreateViewHolder(new FrameLayout(activity));
@@ -333,7 +402,7 @@ public class BrowseVideoCardPresenterTest {
         assertEquals(original.author, ((TextView) holder.view.findViewById(R.id.content_text)).getText().toString());
         holder.view.setSelected(true);
         assertEquals(View.VISIBLE, holder.view.findViewById(R.id.browse_card_stats).getVisibility());
-        assertTrue(((TextView) holder.view.findViewById(R.id.browse_card_stats))
+        assertTrue(((TextView) holder.view.findViewById(R.id.browse_card_upload_date))
                 .getText().toString().contains("3 days ago"));
     }
 
@@ -400,7 +469,7 @@ public class BrowseVideoCardPresenterTest {
         assertEquals(video.authorImageUrl, com.liskovsoft.smartyoutubetv2.common.app.models.data
                 .SimpleMediaItem.from(restored).getAuthorImageUrl());
         String[] fields = com.liskovsoft.sharedutils.helpers.Helpers.splitObj(restored.toString());
-        assertEquals(26, fields.length);
+        assertEquals(28, fields.length);
         String old = com.liskovsoft.sharedutils.helpers.Helpers.mergeObj(
                 (Object[]) java.util.Arrays.copyOf(fields, 25));
         assertNotNull(Video.fromString(old));
@@ -437,7 +506,7 @@ public class BrowseVideoCardPresenterTest {
         assertTrue("Native row selection must reach card", card.isSelected());
         assertEquals(View.VISIBLE, card.findViewById(R.id.browse_card_stats).getVisibility());
         assertEquals("Selection must not add an upper title strip", 2, root.getChildCount());
-        assertTrue(((TextView) card.findViewById(R.id.browse_card_stats))
+        assertTrue(((TextView) card.findViewById(R.id.browse_card_upload_date))
                 .getText().toString().contains("3 days ago"));
         assertEquals(BrowseFonts.medium(activity),
                 ((TextView) card.findViewById(R.id.title_text)).getTypeface());
@@ -519,6 +588,126 @@ public class BrowseVideoCardPresenterTest {
             }
         });
         return activity;
+    }
+
+    @Test
+    public void movingRightKeepsSelectionFirstAndTwoUpcomingTilesVisible() {
+        Activity activity = activity();
+        FrameLayout content = new FrameLayout(activity);
+        content.setId(R.id.scale_frame);
+        BrowseNavigationModel navigation = new BrowseNavigationModel();
+        BrowseNavigationLayout root = new BrowseNavigationLayout(
+                activity, content, navigation, item -> {});
+        activity.setContentView(root);
+        CustomListRowPresenter presenter = new CustomListRowPresenter(true);
+        Presenter.ViewHolder row = presenter.onCreateViewHolder(content);
+        content.addView(row.view);
+        ArrayObjectAdapter videos = new ArrayObjectAdapter(new BrowseVideoCardPresenter());
+        for (int i = 0; i < 5; i++) {
+            Video video = productionVideo();
+            video.videoId = "leading-" + i;
+            videos.add(video);
+        }
+        presenter.onBindViewHolder(row, new ListRow(new HeaderItem("Recommended"), videos));
+        layoutWide(root);
+        presenter.setRowViewSelected(row, true);
+        androidx.leanback.widget.ListRowPresenter.ViewHolder actual =
+                (androidx.leanback.widget.ListRowPresenter.ViewHolder) presenter.getRowViewHolder(row);
+        actual.getGridView().setSelectedPosition(1);
+        for (int cycle = 0; cycle < 3; cycle++) {
+            org.robolectric.Shadows.shadowOf(activity.getMainLooper()).idle();
+            layoutWide(root);
+            actual.getItemViewHolder(1).view.requestFocus();
+        }
+        org.robolectric.Shadows.shadowOf(activity.getMainLooper())
+                .idleFor(300, java.util.concurrent.TimeUnit.MILLISECONDS);
+        layoutWide(root);
+        View selected = actual.getItemViewHolder(1).view;
+        assertTrue(selected.isSelected());
+        assertTrue("Selected tile must remain at the leading edge",
+                drawingBoundsInParent(selected).left >= -1
+                        && drawingBoundsInParent(selected).left < selected.getWidth() / 4f);
+        Presenter.ViewHolder previous = actual.getItemViewHolder(0);
+        if (previous != null) {
+            assertTrue("Previous tile should be outside the viewport",
+                    drawingBoundsInParent(previous.view).right <= 1);
+        }
+        for (int next : new int[]{2, 3}) {
+            Presenter.ViewHolder upcoming = actual.getItemViewHolder(next);
+            assertNotNull("Two upcoming tiles must remain available", upcoming);
+            assertTrue(drawingBoundsInParent(upcoming.view).left >= 0);
+            assertTrue(drawingBoundsInParent(upcoming.view).right <= actual.getGridView().getWidth());
+        }
+        root.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT));
+        assertFalse("Off-screen previous videos must not be mistaken for the sidebar boundary",
+                navigation.isRailFocused());
+        org.robolectric.Shadows.shadowOf(activity.getMainLooper()).idle();
+        layoutWide(root);
+        assertEquals("Left must still reach the previous adapter item", 0,
+                actual.getGridView().getSelectedPosition());
+        root.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT));
+        assertTrue("Left at the first video must still open the sidebar", navigation.isRailFocused());
+        presenter.onUnbindViewHolder(row);
+    }
+
+    private void layoutWide(FrameLayout root) {
+        root.measure(View.MeasureSpec.makeMeasureSpec(2000, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(700, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 2000, 700);
+    }
+
+    @Test
+    public void finalSelectionAlignsInBothDirectionsAndRecycledShortsRowsKeepTheirOwnAlignment() {
+        for (int direction : new int[]{View.LAYOUT_DIRECTION_LTR, View.LAYOUT_DIRECTION_RTL}) {
+            Activity activity = activity();
+            FrameLayout root = new FrameLayout(activity);
+            activity.setContentView(root);
+            CustomListRowPresenter presenter = new CustomListRowPresenter(true);
+            Presenter.ViewHolder row = presenter.onCreateViewHolder(root);
+            root.addView(row.view);
+            androidx.leanback.widget.ListRowPresenter.ViewHolder actual =
+                    (androidx.leanback.widget.ListRowPresenter.ViewHolder) presenter.getRowViewHolder(row);
+            actual.getGridView().setLayoutDirection(direction);
+            int originalAlignment = actual.getGridView().getWindowAlignment();
+            float originalPercent = actual.getGridView().getWindowAlignmentOffsetPercent();
+            ArrayObjectAdapter videos = new ArrayObjectAdapter(new BrowseVideoCardPresenter());
+            for (int i = 0; i < 5; i++) videos.add(productionVideo());
+            presenter.onBindViewHolder(row, new ListRow(new HeaderItem("Recommended"), videos));
+            layoutWide(root);
+            presenter.setRowViewSelected(row, true);
+            actual.getGridView().setSelectedPosition(4);
+            for (int cycle = 0; cycle < 3; cycle++) {
+                org.robolectric.Shadows.shadowOf(activity.getMainLooper()).idle();
+                layoutWide(root);
+                actual.getItemViewHolder(4).view.requestFocus();
+            }
+            org.robolectric.Shadows.shadowOf(activity.getMainLooper())
+                    .idleFor(300, java.util.concurrent.TimeUnit.MILLISECONDS);
+            layoutWide(root);
+            View selected = actual.getItemViewHolder(4).view;
+            android.graphics.RectF bounds = drawingBoundsInParent(selected);
+            assertTrue(selected.isSelected());
+            if (direction == View.LAYOUT_DIRECTION_LTR) {
+                assertTrue(bounds.left >= -1 && bounds.left < selected.getWidth() / 4f);
+            } else {
+                assertTrue(bounds.right <= actual.getGridView().getWidth() + 1);
+                assertTrue(bounds.right > actual.getGridView().getWidth() - selected.getWidth() / 4f);
+            }
+            Presenter.ViewHolder previous = actual.getItemViewHolder(3);
+            if (previous != null) {
+                android.graphics.RectF previousBounds = drawingBoundsInParent(previous.view);
+                assertTrue(direction == View.LAYOUT_DIRECTION_LTR
+                        ? previousBounds.right <= 1
+                        : previousBounds.left >= actual.getGridView().getWidth() - 1);
+            }
+            assertEquals("End-of-row alignment must not fabricate tiles", 5, videos.size());
+            ArrayObjectAdapter shorts = new ArrayObjectAdapter(new ShortsCardPresenter());
+            shorts.add(new Video());
+            presenter.onBindViewHolder(row, new ListRow(new HeaderItem("Shorts"), shorts));
+            assertEquals(originalAlignment, actual.getGridView().getWindowAlignment());
+            assertEquals(originalPercent, actual.getGridView().getWindowAlignmentOffsetPercent(), 0);
+            presenter.onUnbindViewHolder(row);
+        }
     }
 
     @Test
@@ -697,12 +886,13 @@ public class BrowseVideoCardPresenterTest {
         fullTitle.set(video, "Full metadata title");
         presenter.onBindViewHolder(holder, video);
         TextView stats = holder.view.findViewById(R.id.browse_card_stats);
+        TextView age = holder.view.findViewById(R.id.browse_card_upload_date);
         TextView author = holder.view.findViewById(R.id.content_text);
         TextView title = holder.view.findViewById(R.id.title_text);
         assertEquals("Full metadata title", title.getText().toString());
         assertEquals("Uploader • literal bullet", author.getText().toString());
         assertTrue(stats.getText().toString().contains("12,345 views"));
-        assertTrue(stats.getText().toString().contains("3 days ago"));
+        assertEquals("3 days ago", age.getText().toString());
         assertFalse(stats.getText().toString().contains("Uploader"));
         assertEquals(View.GONE, stats.getVisibility());
         holder.view.setSelected(true);
@@ -964,10 +1154,13 @@ public class BrowseVideoCardPresenterTest {
         shortVideo.title = "Same title";
         shortVideo.author = "First channel";
         shortVideo.browseMetadata = "12K views - yesterday";
+        shortVideo.browseViewCount = "12K views";
+        shortVideo.browseUploadDate = "yesterday";
         presenter.onBindViewHolder(first, shortVideo);
         Video longVideo = Video.from(shortVideo);
         longVideo.author = repeatedText(20);
         longVideo.browseMetadata = repeatedText(20);
+        longVideo.browseViewCount = repeatedText(20);
         presenter.onBindViewHolder(second, longVideo);
         first.view.setSelected(true);
         second.view.setSelected(true);
@@ -983,7 +1176,7 @@ public class BrowseVideoCardPresenterTest {
         second.view.requestFocus();
         assertEquals(longVideo.author, ((TextView) second.view.findViewById(R.id.content_text))
                 .getText().toString());
-        assertEquals(longVideo.browseMetadata.toString(),
+        assertEquals(longVideo.browseViewCount.toString(),
                 ((TextView) second.view.findViewById(R.id.browse_card_stats)).getText().toString());
         presenter.onUnbindViewHolder(first);
         assertEquals(2, root.getChildCount());

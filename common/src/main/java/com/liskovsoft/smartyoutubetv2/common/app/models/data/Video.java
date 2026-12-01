@@ -61,6 +61,8 @@ public final class Video {
     public String altCardImageUrl;
     public String author;
     public CharSequence browseMetadata;
+    public CharSequence browseViewCount;
+    public String browseUploadDate;
     public String authorImageUrl;
     public String badge;
     public String previewUrl;
@@ -147,6 +149,8 @@ public final class Video {
         video.cardImageUrl = item.getCardImageUrl();
         video.author = item.getAuthor();
         video.browseMetadata = item.getBrowseMetadata();
+        video.browseViewCount = item.getBrowseViewCount();
+        video.browseUploadDate = item.getBrowseUploadDate();
         video.authorImageUrl = item.getAuthorImageUrl();
         video.percentWatched = item.getPercentWatched();
         video.startTimeSeconds = item.getStartTimeSeconds();
@@ -183,6 +187,8 @@ public final class Video {
         video.cardImageUrl = item.cardImageUrl;
         video.author = item.author;
         video.browseMetadata = item.browseMetadata;
+        video.browseViewCount = item.browseViewCount;
+        video.browseUploadDate = item.browseUploadDate;
         video.authorImageUrl = item.authorImageUrl;
         video.percentWatched = item.percentWatched;
         video.badge = item.badge;
@@ -456,7 +462,11 @@ public final class Video {
             split = Helpers.appendArray(split, new String[]{null});
         }
 
-        if (split.length != 26) {
+        if (split.length == 26) {
+            split = Helpers.appendArray(split, new String[]{null, null});
+        }
+
+        if (split.length != 28) {
             return null;
         }
 
@@ -488,6 +498,8 @@ public final class Video {
         result.author = Helpers.parseStr(split[23]);
         result.browseMetadata = Helpers.parseStr(split[24]);
         result.authorImageUrl = Helpers.parseStr(split[25]);
+        result.browseViewCount = Helpers.parseStr(split[26]);
+        result.browseUploadDate = Helpers.parseStr(split[27]);
 
         // Reset old type (int)
         if (Helpers.equals(result.channelGroupId, "-1")) {
@@ -503,7 +515,7 @@ public final class Video {
         return Helpers.mergeObj(id, category, title, videoId, null, playlistId, channelId, bgImageUrl, cardImageUrl,
                 null, playlistParams, sectionId, getReloadPageKey(), itemType, secondTitle, previewUrl, percentWatched,
                 metadataTitle, metadataSecondTitle, badge, isLive, channelGroupId, searchQuery, author, browseMetadata,
-                authorImageUrl);
+                authorImageUrl, browseViewCount, browseUploadDate);
     }
 
     public boolean hasVideo() {
@@ -790,6 +802,12 @@ public final class Video {
         }
         CharSequence structuredBrowseMetadata = YouTubeHelper.createInfo(
                 metadata.getViewCount(), metadata.getPublishedDate());
+        if (!TextUtils.isEmpty(metadata.getViewCount())) {
+            browseViewCount = metadata.getViewCount();
+        }
+        if (!TextUtils.isEmpty(metadata.getPublishedDate())) {
+            browseUploadDate = metadata.getPublishedDate();
+        }
         if (!TextUtils.isEmpty(structuredBrowseMetadata)) {
             browseMetadata = structuredBrowseMetadata;
         }

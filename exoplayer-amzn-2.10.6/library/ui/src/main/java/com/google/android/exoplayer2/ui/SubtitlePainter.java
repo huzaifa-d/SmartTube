@@ -25,6 +25,7 @@ import android.graphics.Paint;
 import android.graphics.Paint.Join;
 import android.graphics.Paint.Style;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.text.Layout.Alignment;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -63,6 +64,8 @@ import com.liskovsoft.sharedutils.misc.RoundedBackgroundSpan;
 
   private final TextPaint textPaint;
   private final Paint paint;
+  private float windowCornerRadius;
+  private final RectF windowBounds = new RectF();
 
   // Previous input variables.
   private CharSequence cueText;
@@ -384,6 +387,10 @@ import com.liskovsoft.sharedutils.misc.RoundedBackgroundSpan;
     bitmapRect = new Rect(x, y, x + width, y + height);
   }
 
+  void setWindowCornerRadius(float radius) {
+    windowCornerRadius = radius;
+  }
+
   private void drawLayout(Canvas canvas, boolean isTextCue) {
     if (isTextCue) {
       drawTextLayout(canvas);
@@ -404,8 +411,15 @@ import com.liskovsoft.sharedutils.misc.RoundedBackgroundSpan;
 
     if (Color.alpha(windowColor) > 0) {
       paint.setColor(windowColor);
-      canvas.drawRect(-textPaddingX, 0, layout.getWidth() + textPaddingX, layout.getHeight(),
-          paint);
+      if (windowCornerRadius > 0) {
+        float paddingY = Math.min(textPaddingX, windowCornerRadius / 2);
+        windowBounds.set(-textPaddingX, -paddingY,
+            layout.getWidth() + textPaddingX, layout.getHeight() + paddingY);
+        canvas.drawRoundRect(windowBounds, windowCornerRadius, windowCornerRadius, paint);
+      } else {
+        canvas.drawRect(-textPaddingX, 0, layout.getWidth() + textPaddingX, layout.getHeight(),
+            paint);
+      }
     }
 
     if (edgeType == CaptionStyleCompat.EDGE_TYPE_OUTLINE) {
